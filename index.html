@@ -128,10 +128,10 @@
     }
   </style>
 </head>
-<body class="flex flex-col items-center justify-between min-h-screen p-3 sm:p-6">
+<body class="flex flex-col items-center justify-between min-h-screen p-2 sm:p-4">
 
   <!-- ヘッダー -->
-  <header class="w-full max-w-4xl flex items-center justify-between mb-3 sm:mb-5 px-1">
+  <header class="w-full max-w-5xl flex items-center justify-between mb-2 sm:mb-3 px-1">
     <div class="flex items-center gap-3">
       <div class="w-8 h-8 border-2 border-white rounded flex items-center justify-center bg-black">
         <div class="w-3 h-3 bg-white"></div>
@@ -156,41 +156,41 @@
   </header>
 
   <!-- メインコンテンツ -->
-  <main class="w-full max-w-4xl flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 sm:gap-6">
+  <main class="w-full max-w-5xl flex-1 flex flex-col lg:flex-row items-center lg:items-center justify-center gap-2 sm:gap-5">
 
     <!-- 左サイドバー（HOLD & STATS）※PC表示 / モバイルでは上部にコンパクト配置 -->
-    <div class="w-full max-w-[340px] lg:w-44 flex lg:flex-col justify-between gap-3">
+    <div id="topStatsBar" class="w-full max-w-[420px] lg:w-44 flex lg:flex-col justify-between gap-2 sm:gap-3">
       <!-- HOLD -->
-      <div class="panel p-3 flex-1 lg:flex-none flex flex-col items-center">
-        <div class="w-full flex justify-between items-center mb-2">
+      <div class="panel p-2 sm:p-3 flex-1 lg:flex-none flex flex-col items-center">
+        <div class="w-full flex justify-between items-center mb-1 sm:mb-2">
           <span class="text-[10px] font-mono-tech tracking-widest text-neutral-400">HOLD</span>
           <span class="text-[9px] font-mono-tech text-neutral-600 hidden sm:inline">[C]</span>
         </div>
-        <canvas id="holdCanvas" width="96" height="64" class="w-20 h-14 sm:w-24 sm:h-16"></canvas>
+        <canvas id="holdCanvas" width="96" height="64" class="w-16 h-11 sm:w-24 sm:h-16"></canvas>
       </div>
 
       <!-- SCORE & LINES -->
-      <div class="panel p-3 flex-1 lg:flex-none flex flex-col justify-center gap-2 sm:gap-3">
+      <div class="panel p-2 sm:p-3 flex-1 lg:flex-none flex flex-col justify-center gap-1 sm:gap-3">
         <div>
-          <div class="text-[10px] font-mono-tech tracking-widest text-neutral-500">SCORE</div>
-          <div id="scoreVal" class="text-lg sm:text-2xl font-mono-tech font-bold text-white tracking-wider">000000</div>
+          <div class="text-[9px] sm:text-[10px] font-mono-tech tracking-widest text-neutral-500">SCORE</div>
+          <div id="scoreVal" class="text-base sm:text-2xl font-mono-tech font-bold text-white tracking-wider leading-tight">000000</div>
         </div>
-        <div class="flex lg:flex-col gap-4 lg:gap-2">
+        <div class="flex lg:flex-col gap-3 lg:gap-2">
           <div>
-            <div class="text-[10px] font-mono-tech tracking-widest text-neutral-500">LINES</div>
-            <div id="linesVal" class="text-sm sm:text-lg font-mono-tech font-bold text-neutral-200">0</div>
+            <div class="text-[9px] sm:text-[10px] font-mono-tech tracking-widest text-neutral-500">LINES</div>
+            <div id="linesVal" class="text-xs sm:text-lg font-mono-tech font-bold text-neutral-200 leading-tight">0</div>
           </div>
           <div>
-            <div class="text-[10px] font-mono-tech tracking-widest text-neutral-500">MODE</div>
-            <div class="text-[11px] font-mono-tech font-bold text-white border border-neutral-600 px-1.5 py-0.5 rounded inline-block mt-0.5">MANUAL</div>
+            <div class="text-[9px] sm:text-[10px] font-mono-tech tracking-widest text-neutral-500">MODE</div>
+            <div class="text-[10px] sm:text-[11px] font-mono-tech font-bold text-white border border-neutral-600 px-1.5 py-0.5 rounded inline-block mt-0.5">MANUAL</div>
           </div>
         </div>
       </div>
 
       <!-- モバイル用 NEXT（PCでは非表示） -->
-      <div class="panel p-3 flex-1 flex flex-col items-center lg:hidden">
-        <span class="w-full text-left text-[10px] font-mono-tech tracking-widest text-neutral-400 mb-2">NEXT</span>
-        <canvas id="nextCanvasMobile" width="96" height="64" class="w-20 h-14"></canvas>
+      <div class="panel p-2 flex-1 flex flex-col items-center lg:hidden">
+        <span class="w-full text-left text-[10px] font-mono-tech tracking-widest text-neutral-400 mb-1">NEXT</span>
+        <canvas id="nextCanvasMobile" width="96" height="64" class="w-16 h-11"></canvas>
       </div>
     </div>
 
@@ -225,7 +225,7 @@
       </div>
 
       <!-- ボード下のステータスヒント -->
-      <p class="mt-2.5 text-[10px] sm:text-xs font-mono-tech text-neutral-500 tracking-wider text-center">
+      <p id="boardHint" class="mt-1.5 text-[10px] sm:text-xs font-mono-tech text-neutral-500 tracking-wider text-center">
         画面スワイプ/タップでも操作可 ・ <span class="text-neutral-300">↓</span> 長押しは接地で自動ストップ
       </p>
     </div>
@@ -251,20 +251,20 @@
   </main>
 
   <!-- コントローラーボタン（ボード外・下部中央配置、盤面と被らないようshrink-0） -->
-  <footer class="w-full max-w-md shrink-0 mt-3 sm:mt-5 pb-2 z-10">
+  <footer class="w-full max-w-md shrink-0 mt-2 sm:mt-3 pb-1 z-10">
     <!-- 上段：HOLD / ∨(STEP・LOCK) / DROP -->
     <div class="grid grid-cols-3 gap-2 sm:gap-3">
       <!-- HOLD -->
-      <button id="btnHold" class="ctrl-btn h-12 sm:h-14 text-[11px] sm:text-xs font-mono-tech font-bold tracking-wider" aria-label="ホールド">
+      <button id="btnHold" class="ctrl-btn h-11 sm:h-12 text-[11px] sm:text-xs font-mono-tech font-bold tracking-wider" aria-label="ホールド">
         HOLD
       </button>
       <!-- 1マス落下 / 接地時ロック -->
-      <button id="btnDown" class="ctrl-btn h-12 sm:h-14 flex-col gap-0.5" aria-label="1マス落下">
+      <button id="btnDown" class="ctrl-btn h-11 sm:h-12 flex-col gap-0.5" aria-label="1マス落下">
         <span class="text-lg leading-none font-bold">∨</span>
         <span id="btnDownLabel" class="text-[8px] font-mono-tech tracking-widest opacity-60">STEP</span>
       </button>
       <!-- ハードドロップ（一気に落下＆固定） -->
-      <button id="btnHard" class="ctrl-btn ctrl-btn-accent h-12 sm:h-14 text-[11px] sm:text-xs font-mono-tech font-bold tracking-widest gap-1" aria-label="ハードドロップ">
+      <button id="btnHard" class="ctrl-btn ctrl-btn-accent h-11 sm:h-12 text-[11px] sm:text-xs font-mono-tech font-bold tracking-widest gap-1" aria-label="ハードドロップ">
         <span>DROP</span>
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
@@ -274,17 +274,17 @@
     </div>
 
     <!-- 下段：〈 / ↰ / ↱ / 〉 -->
-    <div class="grid grid-cols-4 gap-2 sm:gap-3 mt-2 sm:mt-3">
-      <button id="btnLeft" class="ctrl-btn h-14 sm:h-16 text-xl font-bold" aria-label="左へ移動">
+    <div class="grid grid-cols-4 gap-2 sm:gap-3 mt-2">
+      <button id="btnLeft" class="ctrl-btn h-12 sm:h-14 text-xl font-bold" aria-label="左へ移動">
         〈
       </button>
-      <button id="btnRotL" class="ctrl-btn h-14 sm:h-16 text-2xl leading-none" aria-label="左回転">
+      <button id="btnRotL" class="ctrl-btn h-12 sm:h-14 text-2xl leading-none" aria-label="左回転">
         ↰
       </button>
-      <button id="btnRotR" class="ctrl-btn h-14 sm:h-16 text-2xl leading-none" aria-label="右回転">
+      <button id="btnRotR" class="ctrl-btn h-12 sm:h-14 text-2xl leading-none" aria-label="右回転">
         ↱
       </button>
-      <button id="btnRight" class="ctrl-btn h-14 sm:h-16 text-xl font-bold" aria-label="右へ移動">
+      <button id="btnRight" class="ctrl-btn h-12 sm:h-14 text-xl font-bold" aria-label="右へ移動">
         〉
       </button>
     </div>
@@ -776,22 +776,25 @@
     // 描画エンジン（高コントラスト・モノクローム幾何学レンダリング）
     // =========================================================================
     function resizeCanvas() {
-      // ヘッダーとフッターの実際の高さを差し引いて、盤面とスイッチが被らないように算出
+      // 各UI要素の実際の高さを差し引いて、盤面とスイッチが被らずに最大限大きく表示されるよう算出
       const isDesktop = window.innerWidth >= 1024;
       const headerEl = document.querySelector('header');
       const footerEl = document.querySelector('footer');
-      const headerH = headerEl ? headerEl.offsetHeight : 60;
-      const footerH = footerEl ? footerEl.offsetHeight : 140;
-      // モバイルは上部のHOLD/STATS/NEXTバー分の高さ(約115px)も考慮
-      const mobileTopPanelH = isDesktop ? 0 : 120;
-      const verticalPadding = isDesktop ? 90 : 80;
+      const topStatsEl = document.getElementById('topStatsBar');
+      const boardHintEl = document.getElementById('boardHint');
 
-      const maxBoardHeight = window.innerHeight - headerH - footerH - mobileTopPanelH - verticalPadding;
-      const maxBoardWidth = window.innerWidth - (isDesktop ? 460 : 36);
+      const headerH = headerEl ? headerEl.offsetHeight : 48;
+      const footerH = footerEl ? footerEl.offsetHeight : 110;
+      const mobileTopPanelH = isDesktop ? 0 : (topStatsEl ? topStatsEl.offsetHeight : 84);
+      const hintH = boardHintEl ? boardHintEl.offsetHeight : 20;
+      const verticalPadding = isDesktop ? 48 : 38;
+
+      const maxBoardHeight = window.innerHeight - headerH - footerH - mobileTopPanelH - hintH - verticalPadding;
+      const maxBoardWidth = window.innerWidth - (isDesktop ? 420 : 24);
 
       const sizeByH = Math.floor(maxBoardHeight / ROWS);
       const sizeByW = Math.floor(maxBoardWidth / COLS);
-      blockSize = Math.max(14, Math.min(34, Math.min(sizeByH, sizeByW)));
+      blockSize = Math.max(16, Math.min(48, Math.min(sizeByH, sizeByW)));
 
       boardCanvas.width = COLS * blockSize;
       boardCanvas.height = ROWS * blockSize;
@@ -800,7 +803,7 @@
 
     function drawBlock(ctx, x, y, size, key, isGhost = false) {
       const style = PIECES[key];
-      const pad = Math.max(1, Math.floor(size * 0.08));
+      const pad = Math.max(1, Math.floor(size * 0.06));
       const rx = x * size + pad;
       const ry = y * size + pad;
       const rw = size - pad * 2;
@@ -809,9 +812,11 @@
       ctx.save();
 
       if (isGhost) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        ctx.fillRect(rx + 1, ry + 1, rw - 2, rh - 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
         ctx.lineWidth = 1.5;
-        ctx.setLineDash([3, 3]);
+        ctx.setLineDash([4, 3]);
         ctx.strokeRect(rx + 1, ry + 1, rw - 2, rh - 2);
         ctx.restore();
         return;
@@ -904,8 +909,8 @@
       boardCtx.fillStyle = '#050505';
       boardCtx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
 
-      // 微細なグリッド線
-      boardCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      // グリッド線（位置を合わせやすいように少しはっきり表示）
+      boardCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
       boardCtx.lineWidth = 1;
       for (let c = 1; c < COLS; c++) {
         boardCtx.beginPath();
