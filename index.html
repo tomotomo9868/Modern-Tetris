@@ -226,7 +226,7 @@
 
       <!-- ボード下のステータスヒント -->
       <p id="boardHint" class="mt-1.5 text-[10px] sm:text-xs font-mono-tech text-neutral-500 tracking-wider text-center">
-        画面スワイプ/タップでも操作可 ・ <span class="text-neutral-300">↓</span> 長押しは接地で自動ストップ
+        スワイプで移動 ・ タップで回転 ・ 接地後に下スワイプで固定
       </p>
     </div>
 
@@ -250,39 +250,17 @@
 
   </main>
 
-  <!-- コントローラーボタン（ボード外・下部中央配置、盤面と被らないようshrink-0） -->
-  <footer class="w-full max-w-md shrink-0 mt-1.5 sm:mt-2 pb-1 z-10">
-    <!-- 上段：〈 / ↰ / ↱ / 〉 -->
-    <div class="grid grid-cols-4 gap-2 sm:gap-3">
-      <button id="btnLeft" class="ctrl-btn h-11 sm:h-13 text-xl font-bold" aria-label="左へ移動">
-        〈
-      </button>
-      <button id="btnRotL" class="ctrl-btn h-11 sm:h-13 text-2xl leading-none" aria-label="左回転">
-        ↰
-      </button>
-      <button id="btnRotR" class="ctrl-btn h-11 sm:h-13 text-2xl leading-none" aria-label="右回転">
-        ↱
-      </button>
-      <button id="btnRight" class="ctrl-btn h-11 sm:h-13 text-xl font-bold" aria-label="右へ移動">
-        〉
-      </button>
-    </div>
-
-    <!-- 下段：HOLD / ∨(STEP・LOCK) / DROP -->
-    <div class="grid grid-cols-3 gap-2 sm:gap-3 mt-1.5 sm:mt-2">
+  <!-- コントローラーボタン（HOLD / DROP のみ、盤面と被らないようshrink-0） -->
+  <footer class="w-full max-w-md shrink-0 mt-2 sm:mt-3 pb-1 z-10">
+    <div class="grid grid-cols-2 gap-3 sm:gap-4">
       <!-- HOLD -->
-      <button id="btnHold" class="ctrl-btn h-11 sm:h-12 text-[11px] sm:text-xs font-mono-tech font-bold tracking-wider" aria-label="ホールド">
+      <button id="btnHold" class="ctrl-btn h-12 sm:h-14 text-xs sm:text-sm font-mono-tech font-bold tracking-widest" aria-label="ホールド">
         HOLD
       </button>
-      <!-- 1マス落下 / 接地時ロック -->
-      <button id="btnDown" class="ctrl-btn h-11 sm:h-12 flex-col gap-0.5" aria-label="1マス落下">
-        <span class="text-lg leading-none font-bold">∨</span>
-        <span id="btnDownLabel" class="text-[8px] font-mono-tech tracking-widest opacity-60">STEP</span>
-      </button>
       <!-- ハードドロップ（一気に落下＆固定） -->
-      <button id="btnHard" class="ctrl-btn ctrl-btn-accent h-11 sm:h-12 text-[11px] sm:text-xs font-mono-tech font-bold tracking-widest gap-1" aria-label="ハードドロップ">
+      <button id="btnHard" class="ctrl-btn ctrl-btn-accent h-12 sm:h-14 text-xs sm:text-sm font-mono-tech font-bold tracking-widest gap-1.5" aria-label="ハードドロップ">
         <span>DROP</span>
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
           <path stroke-linecap="round" stroke-linejoin="round" d="M5 21h14"/>
         </svg>
@@ -489,13 +467,11 @@
 
     // DOM要素
     const scoreValEl = document.getElementById('scoreVal');
-    const linesValEl = document.getElementById('linesVal');
+    // 接地インジケーター（手動固定のガイド）
     const groundedBadgeEl = document.getElementById('groundedBadge');
     const gameOverOverlayEl = document.getElementById('gameOverOverlay');
     const finalScoreEl = document.getElementById('finalScore');
     const finalLinesEl = document.getElementById('finalLines');
-    const btnDownEl = document.getElementById('btnDown');
-    const btnDownLabelEl = document.getElementById('btnDownLabel');
 
     // =========================================================================
     // 初期化・ボード計算
@@ -745,25 +721,14 @@
     function updateGroundedIndicator() {
       if (!currentPiece || gameOver) {
         groundedBadgeEl.classList.add('hidden');
-        if (btnDownEl && btnDownLabelEl) {
-          btnDownEl.classList.remove('ctrl-btn-lock');
-          btnDownLabelEl.textContent = 'STEP';
-        }
         return;
       }
       const isGrounded = checkCollision(currentPiece.matrix, currentPiece.x, currentPiece.y + 1);
       if (isGrounded) {
+        groundedBadgeEl.textContent = 'DROP / SWIPE ↓ TO LOCK';
         groundedBadgeEl.classList.remove('hidden');
-        if (btnDownEl && btnDownLabelEl) {
-          btnDownEl.classList.add('ctrl-btn-lock');
-          btnDownLabelEl.textContent = 'LOCK';
-        }
       } else {
         groundedBadgeEl.classList.add('hidden');
-        if (btnDownEl && btnDownLabelEl) {
-          btnDownEl.classList.remove('ctrl-btn-lock');
-          btnDownLabelEl.textContent = 'STEP';
-        }
       }
     }
 
@@ -784,17 +749,17 @@
       const boardHintEl = document.getElementById('boardHint');
 
       const headerH = headerEl ? headerEl.offsetHeight : 48;
-      const footerH = footerEl ? footerEl.offsetHeight : 110;
+      const footerH = footerEl ? footerEl.offsetHeight : 64;
       const mobileTopPanelH = isDesktop ? 0 : (topStatsEl ? topStatsEl.offsetHeight : 84);
       const hintH = boardHintEl ? boardHintEl.offsetHeight : 20;
-      const verticalPadding = isDesktop ? 36 : 26;
+      const verticalPadding = isDesktop ? 36 : 24;
 
       const maxBoardHeight = window.innerHeight - headerH - footerH - mobileTopPanelH - hintH - verticalPadding;
       const maxBoardWidth = window.innerWidth - (isDesktop ? 400 : 16);
 
       const sizeByH = Math.floor(maxBoardHeight / ROWS);
       const sizeByW = Math.floor(maxBoardWidth / COLS);
-      blockSize = Math.max(16, Math.min(54, Math.min(sizeByH, sizeByW)));
+      blockSize = Math.max(16, Math.min(58, Math.min(sizeByH, sizeByW)));
 
       boardCanvas.width = COLS * blockSize;
       boardCanvas.height = ROWS * blockSize;
@@ -1091,69 +1056,76 @@
       btn.addEventListener('touchcancel', stop);
     }
 
-    bindActionButton('btnLeft', () => moveHorizontal(-1), true);
-    bindActionButton('btnRight', () => moveHorizontal(1), true);
-    bindActionButton('btnDown', (isRepeat) => stepDown(isRepeat), true);
-    bindActionButton('btnRotL', () => rotatePiece(-1), false);
-    bindActionButton('btnRotR', () => rotatePiece(1), false);
     bindActionButton('btnHard', () => hardDrop(), false);
     bindActionButton('btnHold', () => holdPiece(), false);
 
-    // ボード上での直接タッチ/スワイプ操作
-    let touchStartX = 0;
-    let touchStartY = 0;
-    let touchLastX = 0;
-    let touchLastY = 0;
-    let touchMoved = false;
+    // ボード上での直接スワイプ＆タップ操作（マウス・タッチ両対応）
+    const boardWrapper = document.getElementById('boardWrapper');
+    let pointerActive = false;
+    let pointerStartX = 0;
+    let pointerStartY = 0;
+    let pointerLastX = 0;
+    let pointerLastY = 0;
+    let pointerMoved = false;
 
-    boardCanvas.addEventListener('touchstart', (e) => {
-      if (gameOver || e.touches.length !== 1) return;
-      sound.init();
-      const t = e.touches[0];
-      touchStartX = touchLastX = t.clientX;
-      touchStartY = touchLastY = t.clientY;
-      touchMoved = false;
-    }, { passive: true });
-
-    boardCanvas.addEventListener('touchmove', (e) => {
-      if (gameOver || e.touches.length !== 1) return;
+    boardWrapper.addEventListener('pointerdown', (e) => {
+      if (gameOver) return;
       e.preventDefault();
-      const t = e.touches[0];
-      const dx = t.clientX - touchLastX;
-      const dy = t.clientY - touchLastY;
-      const stepX = Math.max(20, blockSize * 0.9);
-      const stepY = Math.max(22, blockSize * 0.95);
+      sound.init();
+      pointerActive = true;
+      pointerStartX = pointerLastX = e.clientX;
+      pointerStartY = pointerLastY = e.clientY;
+      pointerMoved = false;
+      try {
+        boardWrapper.setPointerCapture(e.pointerId);
+      } catch (err) {}
+    });
 
-      if (Math.abs(dx) >= stepX) {
+    boardWrapper.addEventListener('pointermove', (e) => {
+      if (!pointerActive || gameOver) return;
+      e.preventDefault();
+      const dx = e.clientX - pointerLastX;
+      const dy = e.clientY - pointerLastY;
+      const stepX = Math.max(18, blockSize * 0.75);
+      const stepY = Math.max(20, blockSize * 0.8);
+
+      if (Math.abs(dx) >= stepX && Math.abs(dx) >= Math.abs(dy)) {
         moveHorizontal(dx > 0 ? 1 : -1);
-        touchLastX = t.clientX;
-        touchLastY = t.clientY;
-        touchMoved = true;
+        pointerLastX = e.clientX;
+        pointerLastY = e.clientY;
+        pointerMoved = true;
       } else if (dy >= stepY) {
         stepDown(true);
-        touchLastY = t.clientY;
-        touchLastX = t.clientX;
-        touchMoved = true;
+        pointerLastY = e.clientY;
+        pointerLastX = e.clientX;
+        pointerMoved = true;
       }
-    }, { passive: false });
+    });
 
-    boardCanvas.addEventListener('touchend', (e) => {
+    const handlePointerEnd = (e) => {
+      if (!pointerActive) return;
+      pointerActive = false;
+      try {
+        boardWrapper.releasePointerCapture(e.pointerId);
+      } catch (err) {}
       if (gameOver) return;
-      const t = e.changedTouches[0];
-      if (!t) return;
-      const totalX = t.clientX - touchStartX;
-      const totalY = t.clientY - touchStartY;
 
-      if (!touchMoved) {
-        if (totalY < -40 && Math.abs(totalY) > Math.abs(totalX)) {
-          // 上スワイプでホールド
-          holdPiece();
-        } else if (Math.abs(totalX) < 15 && Math.abs(totalY) < 15) {
-          // タップで右回転
+      const totalX = e.clientX - pointerStartX;
+      const totalY = e.clientY - pointerStartY;
+
+      if (!pointerMoved) {
+        if (totalY > 24 && Math.abs(totalY) > Math.abs(totalX)) {
+          // 接地中に短く下スワイプした場合はロック
+          stepDown(false);
+        } else if (Math.abs(totalX) < 16 && Math.abs(totalY) < 16) {
+          // タップ／クリックで右回転
           rotatePiece(1);
         }
       }
-    }, { passive: true });
+    };
+
+    boardWrapper.addEventListener('pointerup', handlePointerEnd);
+    boardWrapper.addEventListener('pointercancel', handlePointerEnd);
 
     // サウンド切替ボタン
     const soundToggleBtn = document.getElementById('soundToggle');
