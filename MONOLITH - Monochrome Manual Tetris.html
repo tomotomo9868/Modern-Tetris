@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MONOLITH // MANUAL TETRIS</title>
+  <style>
+    :root {
+      --bg-app: #0a0a0a;
+      --bg-board: #111111;
+      --bg-panel: #141414;
+      --border-subtle: #2a2a2a;
+      --border-strong: #f5f5f5;
+      --text-primary: #f5f5f5;
+      --text-muted: #8a8a8a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Hiragino Sans", sans-serif;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ヘッダー */
+    .header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border: 2px solid var(--border-strong);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+      flex-shrink: 0;
+    }
+
+    .brand-icon-inner {
+      width: 10px;
+      height: 10px;
+      background: var(--text-primary);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      margin: 3px 0 0;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pill-btn.active {
+      background: var(--text-primary);
+      color: #0a0a0a;
+      border-color: var(--text-primary);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #666666;
+      flex-shrink: 0;
+    }
+
+    .pill-btn.active .status-dot {
+      background: #0a0a0a;
+    }
+
+    .pill-btn.sound-on .status-dot {
+      background: var(--text-primary);
+    }
+
+    /* 上部ステータスバー */
+    .status-bar {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 66px;
+    }
+
+    .card-label {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .mini-canvas-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      padding-top: 2px;
+    }
+
+    .mini-canvas {
+      display: block;
+      width: 72px;
+      height: 44px;
+    }
+
+    .score-value {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .lines-value {
+      font-size: 12px;
+      font-weight: 700;
+      color: #d4d4d4;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    .mode-badge {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 6px;
+      border-radius: 5px;
+      border: 1px solid #525252;
+      color: var(--text-primary);
+      background: transparent;
+      line-height: 1;
+    }
+
+    .mode-badge.cpu {
+      background: var(--text-primary);
+      color: #0a0a0a;
+      border-color: var(--text-primary);
+    }
+
+    /* 中央ゲーム盤面エリア */
+    .board-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .board-frame {
+      position: relative;
+      border: 2px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg-board);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(255, 255, 255, 0.05);
+    }
+
+    #boardCanvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .grounded-badge {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--text-primary);
+      color: #0a0a0a;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 10, 10, 0.88);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .overlay-sub {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .overlay-title {
+      margin: 0 0 18px;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--text-primary);
+    }
+
+    .overlay-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 20px;
+      width: 100%;
+      max-width: 190px;
+    }
+
+    .overlay-stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text-primary);
+    }
+
+    .retry-btn {
+      appearance: none;
+      border: none;
+      border-radius: 8px;
+      background: var(--text-primary);
+      color: #0a0a0a;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      padding: 11px 28px;
+      cursor: pointer;
+    }
+
+    .retry-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hint {
+      margin: 0;
+      flex-shrink: 0;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* 下部操作ボタン */
+    .footer {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .footer-main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .swap-btn {
+      appearance: none;
+      width: 100%;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      cursor: not-allowed;
+      opacity: 0.45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: manipulation;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    .swap-btn.ready {
+      background: var(--text-primary);
+      color: #0a0a0a;
+      border-color: var(--text-primary);
+      opacity: 1;
+      cursor: pointer;
+    }
+
+    .swap-btn.ready:active {
+      transform: scale(0.98);
+    }
+
+    .board-frame.swap-flash {
+      box-shadow: 0 0 0 3px #ffffff, 0 0 32px rgba(255, 255, 255, 0.45);
+    }
+
+    /* ブロック変更モーダル */
+    .swap-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 248px;
+      margin: 4px 0 14px;
+    }
+
+    .swap-choice {
+      appearance: none;
+      background: #141414;
+      border: 1px solid #3f3f3f;
+      border-radius: 8px;
+      padding: 6px 4px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-primary);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .swap-choice:hover,
+    .swap-choice:active {
+      background: #242424;
+      border-color: #ffffff;
+      transform: scale(0.96);
+    }
+
+    .swap-choice canvas {
+      display: block;
+      width: 44px;
+      height: 30px;
+    }
+
+    .swap-choice span {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #d4d4d4;
+    }
+
+    .cancel-btn {
+      appearance: none;
+      border: 1px solid #525252;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      padding: 8px 20px;
+      cursor: pointer;
+    }
+
+    .cancel-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-btn {
+      appearance: none;
+      height: 50px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn.disabled {
+      opacity: 0.45;
+    }
+
+    .btn-hold {
+      background: #0a0a0a;
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-drop {
+      background: var(--text-primary);
+      border: 1.5px solid var(--border-strong);
+      color: #0a0a0a;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <div class="brand-icon-inner"></div>
+        </div>
+        <div>
+          <h1 class="brand-title">MONOLITH</h1>
+          <p class="brand-sub mono">MANUAL TETRIS</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="cpuToggleBtn" type="button" class="pill-btn mono" aria-pressed="false">
+          <span class="status-dot"></span>
+          <span id="cpuLabel">CPU OFF</span>
+        </button>
+        <button id="soundToggleBtn" type="button" class="pill-btn sound-on mono" aria-pressed="true">
+          <span class="status-dot"></span>
+          <span id="soundLabel">SOUND ON</span>
+        </button>
+        <button id="resetBtn" type="button" class="pill-btn mono">RESET</button>
+      </div>
+    </header>
+
+    <!-- 上部ステータスバー -->
+    <section class="status-bar">
+      <div class="card">
+        <span class="card-label mono">HOLD</span>
+        <div class="mini-canvas-wrap">
+          <canvas id="holdCanvas" class="mini-canvas" width="72" height="44"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="card-label mono">SCORE</div>
+          <div id="scoreVal" class="score-value mono">000000</div>
+        </div>
+        <div class="meta-row">
+          <div>
+            <div class="card-label mono">LINES</div>
+            <div id="linesVal" class="lines-value mono">0</div>
+          </div>
+          <div id="modeBadge" class="mode-badge mono">MANUAL</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="card-label mono">NEXT</span>
+        <div class="mini-canvas-wrap">
+          <canvas id="nextCanvas" class="mini-canvas" width="72" height="44"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 中央盤面 -->
+    <main id="boardArea" class="board-area">
+      <div id="boardFrame" class="board-frame">
+        <canvas id="boardCanvas"></canvas>
+
+        <div id="groundedBadge" class="grounded-badge mono hidden">LOCK READY ↓</div>
+
+        <div id="swapOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="ブロック変更">
+          <div class="overlay-sub mono">COST : 1000 SCORE</div>
+          <h2 class="overlay-title" style="font-size: 18px; margin-bottom: 10px;">SELECT BLOCK</h2>
+          <div id="swapGrid" class="swap-grid"></div>
+          <button id="swapCancelBtn" type="button" class="cancel-btn mono">キャンセル</button>
+        </div>
+
+        <div id="gameOverOverlay" class="overlay hidden">
+          <div class="overlay-sub mono">SEQUENCE TERMINATED</div>
+          <h2 class="overlay-title">GAME OVER</h2>
+          <div class="overlay-stats">
+            <div>
+              <div class="card-label mono">SCORE</div>
+              <div id="finalScore" class="overlay-stat-val mono">0</div>
+            </div>
+            <div>
+              <div class="card-label mono">LINES</div>
+              <div id="finalLines" class="overlay-stat-val mono">0</div>
+            </div>
+          </div>
+          <button id="retryBtn" type="button" class="retry-btn mono">RETRY</button>
+        </div>
+      </div>
+
+      <p id="hintText" class="hint mono">スワイプで移動 · タップで回転 · 接地後に下スワイプで固定</p>
+    </main>
+
+    <!-- 下部操作スイッチ -->
+    <footer class="footer">
+      <button id="btnSwap" type="button" class="swap-btn mono" disabled aria-label="1000スコアを消費してブロック変更">変更 (-1000)</button>
+      <div class="footer-main">
+        <button id="btnHold" type="button" class="action-btn btn-hold mono" aria-label="ホールド">HOLD</button>
+        <button id="btnDrop" type="button" class="action-btn btn-drop mono" aria-label="ドロップ">DROP ↓</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // DOM 参照チェック
+      // =====================================================================
+      const boardArea = document.getElementById('boardArea');
+      const boardFrame = document.getElementById('boardFrame');
+      const boardCanvas = document.getElementById('boardCanvas');
+      const holdCanvas = document.getElementById('holdCanvas');
+      const nextCanvas = document.getElementById('nextCanvas');
+      const scoreValEl = document.getElementById('scoreVal');
+      const linesValEl = document.getElementById('linesVal');
+      const modeBadgeEl = document.getElementById('modeBadge');
+      const groundedBadgeEl = document.getElementById('groundedBadge');
+      const hintTextEl = document.getElementById('hintText');
+      const gameOverOverlayEl = document.getElementById('gameOverOverlay');
+      const finalScoreEl = document.getElementById('finalScore');
+      const finalLinesEl = document.getElementById('finalLines');
+      const cpuToggleBtn = document.getElementById('cpuToggleBtn');
+      const cpuLabelEl = document.getElementById('cpuLabel');
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const soundLabelEl = document.getElementById('soundLabel');
+      const resetBtn = document.getElementById('resetBtn');
+      const retryBtn = document.getElementById('retryBtn');
+      const btnHold = document.getElementById('btnHold');
+      const btnDrop = document.getElementById('btnDrop');
+      const btnSwap = document.getElementById('btnSwap');
+      const swapOverlayEl = document.getElementById('swapOverlay');
+      const swapGridEl = document.getElementById('swapGrid');
+      const swapCancelBtn = document.getElementById('swapCancelBtn');
+
+      const requiredEls = [
+        boardArea, boardFrame, boardCanvas, holdCanvas, nextCanvas,
+        scoreValEl, linesValEl, modeBadgeEl, groundedBadgeEl, hintTextEl,
+        gameOverOverlayEl, finalScoreEl, finalLinesEl, cpuToggleBtn, cpuLabelEl,
+        soundToggleBtn, soundLabelEl, resetBtn, retryBtn, btnHold, btnDrop,
+        btnSwap, swapOverlayEl, swapGridEl, swapCancelBtn
+      ];
+      if (requiredEls.some((el) => !el)) {
+        return;
+      }
+
+      const boardCtx = boardCanvas.getContext('2d');
+      const holdCtx = holdCanvas.getContext('2d');
+      const nextCtx = nextCanvas.getContext('2d');
+      if (!boardCtx || !holdCtx || !nextCtx) {
+        return;
+      }
+
+      // =====================================================================
+      // 定数・テトリミノ定義（モノクローム＋幾何学パターン）
+      // =====================================================================
+      const COLS = 10;
+      const ROWS = 20;
+
+      const PIECES = {
+        I: {
+          shape: [
+            [0, 0, 0, 0],
+            [1, 1, 1, 1],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0]
+          ],
+          fill: '#f5f5f5',
+          border: '#ffffff',
+          inner: '#737373',
+          pattern: 'solid'
+        },
+        O: {
+          shape: [
+            [1, 1],
+            [1, 1]
+          ],
+          fill: '#d4d4d4',
+          border: '#ffffff',
+          inner: '#404040',
+          pattern: 'frame'
+        },
+        T: {
+          shape: [
+            [0, 1, 0],
+            [1, 1, 1],
+            [0, 0, 0]
+          ],
+          fill: '#e5e5e5',
+          border: '#ffffff',
+          inner: '#333333',
+          pattern: 'dot'
+        },
+        S: {
+          shape: [
+            [0, 1, 1],
+            [1, 1, 0],
+            [0, 0, 0]
+          ],
+          fill: '#8a8a8a',
+          border: '#f5f5f5',
+          inner: '#1a1a1a',
+          pattern: 'diag'
+        },
+        Z: {
+          shape: [
+            [1, 1, 0],
+            [0, 1, 1],
+            [0, 0, 0]
+          ],
+          fill: '#303030',
+          border: '#f5f5f5',
+          inner: '#e5e5e5',
+          pattern: 'cross'
+        },
+        J: {
+          shape: [
+            [1, 0, 0],
+            [1, 1, 1],
+            [0, 0, 0]
+          ],
+          fill: '#b0b0b0',
+          border: '#ffffff',
+          inner: '#262626',
+          pattern: 'stripeH'
+        },
+        L: {
+          shape: [
+            [0, 0, 1],
+            [1, 1, 1],
+            [0, 0, 0]
+          ],
+          fill: '#595959',
+          border: '#ffffff',
+          inner: '#e5e5e5',
+          pattern: 'stripeV'
+        }
+      };
+
+      const PIECE_KEYS = Object.keys(PIECES);
+
+      // =====================================================================
+      // サウンドエンジン（Web Audio API / iOS Safari 安全保護）
+      // =====================================================================
+      const sound = {
+        enabled: true,
+        ctx: null,
+        unlock() {
+          if (!this.enabled) return;
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!this.ctx) {
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') {
+              const p = this.ctx.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+          } catch (_) {
+            // 音声非対応環境は無視
+          }
+        },
+        tone(freq, duration, type = 'triangle', volume = 0.06, delay = 0) {
+          if (!this.enabled) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (_) {
+            // 例外を握りつぶしてゲーム進行を保護
+          }
+        },
+        play(name) {
+          switch (name) {
+            case 'move':     this.tone(420, 0.035, 'triangle', 0.045); break;
+            case 'rotate':   this.tone(600, 0.045, 'triangle', 0.055); break;
+            case 'step':     this.tone(320, 0.03, 'triangle', 0.04); break;
+            case 'lock':     this.tone(180, 0.075, 'sine', 0.09); break;
+            case 'drop':
+              this.tone(240, 0.05, 'triangle', 0.09);
+              this.tone(125, 0.1, 'sine', 0.1, 0.02);
+              break;
+            case 'hold':     this.tone(520, 0.045, 'sine', 0.055); break;
+            case 'swap':
+              this.tone(440, 0.06, 'triangle', 0.075, 0);
+              this.tone(660, 0.07, 'triangle', 0.08, 0.045);
+              this.tone(880, 0.11, 'sine', 0.08, 0.09);
+              break;
+            case 'clear':
+              this.tone(523, 0.08, 'triangle', 0.075, 0);
+              this.tone(659, 0.08, 'triangle', 0.075, 0.055);
+              this.tone(784, 0.12, 'triangle', 0.085, 0.11);
+              break;
+            case 'gameOver':
+              this.tone(250, 0.14, 'triangle', 0.08, 0);
+              this.tone(185, 0.16, 'triangle', 0.08, 0.12);
+              this.tone(130, 0.28, 'triangle', 0.09, 0.24);
+              break;
+          }
+        }
+      };
+
+      // =====================================================================
+      // ゲームステート
+      // =====================================================================
+      let board = createEmptyBoard();
+      let bag = [];
+      let nextQueue = [];
+      let currentPiece = null;
+      let holdPieceKey = null;
+      let canHold = true;
+      let score = 0;
+      let lines = 0;
+      let gameOver = false;
+
+      let clearingRows = [];
+      let clearFlashFrames = 0;
+      let flashRafId = null;
+
+      let cpuEnabled = false;
+      let cpuTimerId = null;
+      let cpuPlan = null;
+      let swapModalOpen = false;
+      const SWAP_COST = 1000;
+
+      let cellSize = 24;
+      let boardWidth = COLS * cellSize;
+      let boardHeight = ROWS * cellSize;
+
+      // Pointer Events 状態
+      let activePointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let lastX = 0;
+      let lastY = 0;
+      let didMoveDuringGesture = false;
+      let startedWhileGrounded = false;
+
+      // =====================================================================
+      // ユーティリティ
+      // =====================================================================
+      function createEmptyBoard() {
+        return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      }
+
+      function cloneMatrix(matrix) {
+        return matrix.map((row) => row.slice());
+      }
+
+      function refillBag() {
+        const items = PIECE_KEYS.slice();
+        for (let i = items.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = items[i];
+          items[i] = items[j];
+          items[j] = tmp;
+        }
+        bag.push(...items);
+      }
+
+      function pullNextKey() {
+        if (bag.length < 7) refillBag();
+        return bag.shift();
+      }
+
+      function rotateMatrix(matrix, dir) {
+        const n = matrix.length;
+        const out = Array.from({ length: n }, () => Array(n).fill(0));
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (dir === 1) {
+              out[c][n - 1 - r] = matrix[r][c];
+            } else {
+              out[n - 1 - c][r] = matrix[r][c];
+            }
+          }
+        }
+        return out;
+      }
+
+      function checkCollision(matrix, ox, oy) {
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (!matrix[r][c]) continue;
+            const nx = ox + c;
+            const ny = oy + r;
+            if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+            if (ny >= 0 && board[ny][nx] !== null) return true;
+          }
+        }
+        return false;
+      }
+
+      function isGrounded() {
+        if (!currentPiece) return false;
+        return checkCollision(currentPiece.matrix, currentPiece.x, currentPiece.y + 1);
+      }
+
+      function getGhostY() {
+        if (!currentPiece) return 0;
+        let gy = currentPiece.y;
+        while (!checkCollision(currentPiece.matrix, currentPiece.x, gy + 1)) {
+          gy++;
+        }
+        return gy;
+      }
+
+      // =====================================================================
+      // UI 同期 & リサイズ
+      // =====================================================================
+      function updateStatsUI() {
+        scoreValEl.textContent = String(score).padStart(6, '0');
+        linesValEl.textContent = String(lines);
+        btnHold.classList.toggle('disabled', !canHold || cpuEnabled || gameOver || swapModalOpen);
+        btnDrop.classList.toggle('disabled', cpuEnabled || gameOver || swapModalOpen);
+
+        const canSwap = score >= SWAP_COST && !cpuEnabled && !gameOver && currentPiece !== null && clearingRows.length === 0;
+        btnSwap.disabled = !canSwap;
+        btnSwap.classList.toggle('ready', canSwap);
+      }
+
+      function updateGroundedUI() {
+        const show = !gameOver && !cpuEnabled && !swapModalOpen && currentPiece !== null && clearingRows.length === 0 && isGrounded();
+        groundedBadgeEl.classList.toggle('hidden', !show);
+      }
+
+      function updateCpuUI() {
+        cpuToggleBtn.setAttribute('aria-pressed', String(cpuEnabled));
+        cpuToggleBtn.classList.toggle('active', cpuEnabled);
+        cpuLabelEl.textContent = cpuEnabled ? 'CPU ON' : 'CPU OFF';
+        modeBadgeEl.textContent = cpuEnabled ? 'CPU' : 'MANUAL';
+        modeBadgeEl.classList.toggle('cpu', cpuEnabled);
+        hintTextEl.textContent = cpuEnabled
+          ? 'CPU自動プレイ中 · CPUボタンで手動操作に復帰'
+          : 'スワイプで移動 · タップで回転 · 接地後に下スワイプで固定';
+        updateStatsUI();
+        updateGroundedUI();
+      }
+
+      function updateSoundUI() {
+        soundToggleBtn.setAttribute('aria-pressed', String(sound.enabled));
+        soundToggleBtn.classList.toggle('sound-on', sound.enabled);
+        soundLabelEl.textContent = sound.enabled ? 'SOUND ON' : 'SOUND OFF';
+      }
+
+      function resizeCanvas() {
+        const rect = boardArea.getBoundingClientRect();
+        const hintH = hintTextEl.offsetHeight || 16;
+        const availW = Math.max(160, rect.width - 8);
+        const availH = Math.max(320, rect.height - hintH - 12);
+
+        const sizeByW = Math.floor(availW / COLS);
+        const sizeByH = Math.floor(availH / ROWS);
+        cellSize = Math.max(14, Math.min(48, Math.min(sizeByW, sizeByH)));
+
+        boardWidth = COLS * cellSize;
+        boardHeight = ROWS * cellSize;
+
+        const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3));
+        boardCanvas.style.width = boardWidth + 'px';
+        boardCanvas.style.height = boardHeight + 'px';
+        boardCanvas.width = Math.round(boardWidth * dpr);
+        boardCanvas.height = Math.round(boardHeight * dpr);
+        boardCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // ミニキャンバスの DPR 同期
+        syncMiniCanvasDpr(holdCanvas, holdCtx, 72, 44);
+        syncMiniCanvasDpr(nextCanvas, nextCtx, 72, 44);
+
+        draw();
+      }
+
+      function syncMiniCanvasDpr(canvas, ctx, cssW, cssH) {
+        const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3));
+        canvas.style.width = cssW + 'px';
+        canvas.style.height = cssH + 'px';
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // =====================================================================
+      // スポーン・初期化・操作ロジック
+      // =====================================================================
+      function spawnPiece(forcedKey = null) {
+        const key = forcedKey || nextQueue.shift() || pullNextKey();
+        while (nextQueue.length < 3) {
+          nextQueue.push(pullNextKey());
+        }
+
+        const matrix = cloneMatrix(PIECES[key].shape);
+        const startX = Math.floor((COLS - matrix[0].length) / 2);
+        const startY = 0;
+
+        currentPiece = { key, matrix, x: startX, y: startY };
+
+        if (checkCollision(currentPiece.matrix, currentPiece.x, currentPiece.y)) {
+          currentPiece = null;
+          triggerGameOver();
+          return false;
+        }
+
+        updateGroundedUI();
+        return true;
+      }
+
+      function initGame() {
+        stopCpuLoop();
+        cpuPlan = null;
+        if (flashRafId !== null) {
+          cancelAnimationFrame(flashRafId);
+          flashRafId = null;
+        }
+
+        board = createEmptyBoard();
+        bag = [];
+        nextQueue = [pullNextKey(), pullNextKey(), pullNextKey()];
+        holdPieceKey = null;
+        canHold = true;
+        score = 0;
+        lines = 0;
+        gameOver = false;
+        clearingRows = [];
+        clearFlashFrames = 0;
+        activePointerId = null;
+        swapModalOpen = false;
+
+        swapOverlayEl.classList.add('hidden');
+        gameOverOverlayEl.classList.add('hidden');
+        updateCpuUI();
+        updateSoundUI();
+        updateStatsUI();
+
+        resizeCanvas();
+        spawnPiece();
+        draw();
+
+        if (cpuEnabled && !gameOver) {
+          scheduleCpuStep(160);
+        }
+      }
+
+      function moveHorizontal(dx) {
+        if (gameOver || !currentPiece || clearingRows.length > 0) return false;
+        if (!checkCollision(currentPiece.matrix, currentPiece.x + dx, currentPiece.y)) {
+          currentPiece.x += dx;
+          sound.play('move');
+          updateGroundedUI();
+          draw();
+          return true;
+        }
+        return false;
+      }
+
+      function rotatePiece(dir = 1) {
+        if (gameOver || !currentPiece || clearingRows.length > 0) return false;
+        const rotated = rotateMatrix(currentPiece.matrix, dir);
+        const kicks = [0, -1, 1, -2, 2];
+        for (let i = 0; i < kicks.length; i++) {
+          const kickX = kicks[i];
+          if (!checkCollision(rotated, currentPiece.x + kickX, currentPiece.y)) {
+            currentPiece.matrix = rotated;
+            currentPiece.x += kickX;
+            sound.play('rotate');
+            updateGroundedUI();
+            draw();
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function stepDown(allowLock = false) {
+        if (gameOver || !currentPiece || clearingRows.length > 0) return false;
+        if (!checkCollision(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+          currentPiece.y += 1;
+          score += 1;
+          sound.play('step');
+          updateStatsUI();
+          updateGroundedUI();
+          draw();
+          return true;
+        }
+        if (allowLock) {
+          lockPiece(false);
+          return true;
+        }
+        return false;
+      }
+
+      function hardDrop() {
+        if (gameOver || !currentPiece || clearingRows.length > 0) return;
+        let dropped = 0;
+        while (!checkCollision(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+          currentPiece.y += 1;
+          dropped++;
+        }
+        score += dropped * 2;
+        sound.play('drop');
+        updateStatsUI();
+        lockPiece(true);
+      }
+
+      function holdPiece() {
+        if (gameOver || !currentPiece || !canHold || clearingRows.length > 0) return false;
+        sound.play('hold');
+        const activeKey = currentPiece.key;
+        if (holdPieceKey === null) {
+          holdPieceKey = activeKey;
+          spawnPiece();
+        } else {
+          const swapKey = holdPieceKey;
+          holdPieceKey = activeKey;
+          spawnPiece(swapKey);
+        }
+        canHold = false;
+        cpuPlan = null;
+        updateStatsUI();
+        updateGroundedUI();
+        draw();
+        return true;
+      }
+
+      function lockPiece(fromDrop = false) {
+        if (!currentPiece || gameOver) return;
+        const { matrix, x, y, key } = currentPiece;
+
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (!matrix[r][c]) continue;
+            const by = y + r;
+            const bx = x + c;
+            if (by < 0) {
+              currentPiece = null;
+              triggerGameOver();
+              return;
+            }
+            if (by >= 0 && by < ROWS && bx >= 0 && bx < COLS) {
+              board[by][bx] = key;
+            }
+          }
+        }
+
+        if (!fromDrop) {
+          sound.play('lock');
+        }
+
+        currentPiece = null;
+        canHold = true;
+        cpuPlan = null;
+        updateGroundedUI();
+
+        const fullRows = [];
+        for (let r = 0; r < ROWS; r++) {
+          if (board[r].every((cell) => cell !== null)) {
+            fullRows.push(r);
+          }
+        }
+
+        if (fullRows.length > 0) {
+          clearingRows = fullRows;
+          clearFlashFrames = 6;
+          sound.play('clear');
+          updateStatsUI();
+
+          const animateClear = () => {
+            draw();
+            clearFlashFrames--;
+            if (clearFlashFrames > 0) {
+              flashRafId = requestAnimationFrame(animateClear);
+            } else {
+              flashRafId = null;
+              finishLineClear();
+            }
+          };
+          flashRafId = requestAnimationFrame(animateClear);
+        } else {
+          spawnPiece();
+          updateStatsUI();
+          draw();
+          if (cpuEnabled && !gameOver && !swapModalOpen) {
+            scheduleCpuStep(120);
+          }
+        }
+      }
+
+      function finishLineClear() {
+        const clearedCount = clearingRows.length;
+        const newBoard = board.filter((_, idx) => !clearingRows.includes(idx));
+        while (newBoard.length < ROWS) {
+          newBoard.unshift(Array(COLS).fill(null));
+        }
+        board = newBoard;
+        clearingRows = [];
+
+        const lineScores = [0, 100, 300, 500, 800];
+        score += lineScores[clearedCount] || clearedCount * 200;
+        lines += clearedCount;
+
+        spawnPiece();
+        updateStatsUI();
+        draw();
+
+        if (cpuEnabled && !gameOver && !swapModalOpen) {
+          scheduleCpuStep(140);
+        }
+      }
+
+      function openSwapModal() {
+        if (score < SWAP_COST || cpuEnabled || gameOver || !currentPiece || clearingRows.length > 0) return;
+        swapModalOpen = true;
+        stopCpuLoop();
+        activePointerId = null;
+        swapOverlayEl.classList.remove('hidden');
+        updateStatsUI();
+        updateGroundedUI();
+      }
+
+      function closeSwapModal() {
+        if (!swapModalOpen) return;
+        swapModalOpen = false;
+        swapOverlayEl.classList.add('hidden');
+        updateStatsUI();
+        updateGroundedUI();
+        if (cpuEnabled && !gameOver) {
+          scheduleCpuStep(120);
+        }
+      }
+
+      function applySwapPiece(targetKey) {
+        if (!swapModalOpen || score < SWAP_COST || gameOver || !currentPiece) {
+          closeSwapModal();
+          return;
+        }
+        const matrix = cloneMatrix(PIECES[targetKey].shape);
+        const baseX = Math.floor((COLS - matrix[0].length) / 2);
+        const kicksX = [0, -1, 1, -2, 2, -3, 3];
+        let placedX = null;
+
+        for (let i = 0; i < kicksX.length; i++) {
+          const cx = baseX + kicksX[i];
+          if (!checkCollision(matrix, cx, 0)) {
+            placedX = cx;
+            break;
+          }
+        }
+
+        if (placedX === null) {
+          closeSwapModal();
+          return;
+        }
+
+        score -= SWAP_COST;
+        currentPiece = { key: targetKey, matrix, x: placedX, y: 0 };
+        cpuPlan = null;
+        swapModalOpen = false;
+        swapOverlayEl.classList.add('hidden');
+
+        sound.play('swap');
+        boardFrame.classList.add('swap-flash');
+        setTimeout(() => boardFrame.classList.remove('swap-flash'), 220);
+
+        updateStatsUI();
+        updateGroundedUI();
+        draw();
+
+        if (cpuEnabled && !gameOver) {
+          scheduleCpuStep(140);
+        }
+      }
+
+      function buildSwapGrid() {
+        swapGridEl.innerHTML = '';
+        PIECE_KEYS.forEach((key) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'swap-choice mono';
+          btn.setAttribute('aria-label', key + ' ブロックに変更');
+
+          const c = document.createElement('canvas');
+          const cCtx = c.getContext('2d');
+          syncMiniCanvasDpr(c, cCtx, 44, 30);
+          drawMiniPiece(cCtx, 44, 30, key, false);
+
+          const label = document.createElement('span');
+          label.textContent = key;
+
+          btn.appendChild(c);
+          btn.appendChild(label);
+          btn.addEventListener('click', () => {
+            sound.unlock();
+            applySwapPiece(key);
+          });
+          swapGridEl.appendChild(btn);
+        });
+      }
+
+      function triggerGameOver() {
+        gameOver = true;
+        swapModalOpen = false;
+        swapOverlayEl.classList.add('hidden');
+        stopCpuLoop();
+        finalScoreEl.textContent = score.toLocaleString();
+        finalLinesEl.textContent = String(lines);
+        groundedBadgeEl.classList.add('hidden');
+        gameOverOverlayEl.classList.remove('hidden');
+        updateStatsUI();
+        sound.play('gameOver');
+        draw();
+      }
+
+      // =====================================================================
+      // 描画（幾何学模様＋ゴースト点線枠）
+      // =====================================================================
+      function drawBlock(ctx, gx, gy, size, key, isGhost = false) {
+        const style = PIECES[key];
+        if (!style) return;
+
+        const pad = Math.max(1, Math.floor(size * 0.06));
+        const x = gx * size + pad;
+        const y = gy * size + pad;
+        const w = size - pad * 2;
+        const h = size - pad * 2;
+
+        ctx.save();
+        if (isGhost) {
+          ctx.fillStyle = 'rgba(245, 245, 245, 0.08)';
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = 'rgba(245, 245, 245, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([Math.max(2, size * 0.14), Math.max(2, size * 0.12)]);
+          ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+          ctx.restore();
+          return;
+        }
+
+        // ベース塗り
+        ctx.fillStyle = style.fill;
+        ctx.fillRect(x, y, w, h);
+
+        // 幾何学パターン
+        ctx.strokeStyle = style.inner;
+        ctx.fillStyle = style.inner;
+        ctx.lineWidth = Math.max(1, size * 0.065);
+
+        if (style.pattern === 'frame') {
+          const inset = Math.max(3, size * 0.22);
+          ctx.strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+        } else if (style.pattern === 'dot') {
+          ctx.beginPath();
+          ctx.arc(x + w * 0.5, y + h * 0.5, Math.max(2, size * 0.14), 0, Math.PI * 2);
+          ctx.fill();
+        } else if (style.pattern === 'diag') {
+          ctx.beginPath();
+          ctx.moveTo(x + 2, y + h - 2);
+          ctx.lineTo(x + w - 2, y + 2);
+          ctx.stroke();
+        } else if (style.pattern === 'cross') {
+          ctx.beginPath();
+          ctx.moveTo(x + 3, y + 3);
+          ctx.lineTo(x + w - 3, y + h - 3);
+          ctx.moveTo(x + w - 3, y + 3);
+          ctx.lineTo(x + 3, y + h - 3);
+          ctx.stroke();
+        } else if (style.pattern === 'stripeH') {
+          ctx.beginPath();
+          ctx.moveTo(x + 2, y + h * 0.5);
+          ctx.lineTo(x + w - 2, y + h * 0.5);
+          ctx.stroke();
+        } else if (style.pattern === 'stripeV') {
+          ctx.beginPath();
+          ctx.moveTo(x + w * 0.5, y + 2);
+          ctx.lineTo(x + w * 0.5, y + h - 2);
+          ctx.stroke();
+        }
+
+        // 外枠
+        ctx.strokeStyle = style.border;
+        ctx.lineWidth = Math.max(1, size * 0.05);
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        ctx.restore();
+      }
+
+      function drawMiniPiece(ctx, cssW, cssH, key, dimmed = false) {
+        ctx.clearRect(0, 0, cssW, cssH);
+        if (!key) return;
+
+        const matrix = PIECES[key].shape;
+        let minR = matrix.length, maxR = -1, minC = matrix[0].length, maxC = -1;
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (matrix[r][c]) {
+              minR = Math.min(minR, r);
+              maxR = Math.max(maxR, r);
+              minC = Math.min(minC, c);
+              maxC = Math.max(maxC, c);
+            }
+          }
+        }
+
+        const miniSize = 13;
+        const pieceW = (maxC - minC + 1) * miniSize;
+        const pieceH = (maxR - minR + 1) * miniSize;
+        const offsetX = (cssW - pieceW) / 2 / miniSize - minC;
+        const offsetY = (cssH - pieceH) / 2 / miniSize - minR;
+
+        ctx.save();
+        ctx.globalAlpha = dimmed ? 0.35 : 1;
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (matrix[r][c]) {
+              drawBlock(ctx, offsetX + c, offsetY + r, miniSize, key, false);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function draw() {
+        // 背景
+        boardCtx.fillStyle = '#111111';
+        boardCtx.fillRect(0, 0, boardWidth, boardHeight);
+
+        // グリッド
+        boardCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        boardCtx.lineWidth = 1;
+        for (let c = 1; c < COLS; c++) {
+          const x = Math.floor(c * cellSize) + 0.5;
+          boardCtx.beginPath();
+          boardCtx.moveTo(x, 0);
+          boardCtx.lineTo(x, boardHeight);
+          boardCtx.stroke();
+        }
+        for (let r = 1; r < ROWS; r++) {
+          const y = Math.floor(r * cellSize) + 0.5;
+          boardCtx.beginPath();
+          boardCtx.moveTo(0, y);
+          boardCtx.lineTo(boardWidth, y);
+          boardCtx.stroke();
+        }
+
+        // 固定ブロック・消去フラッシュ
+        for (let r = 0; r < ROWS; r++) {
+          if (clearingRows.includes(r)) {
+            boardCtx.fillStyle = clearFlashFrames % 2 === 0 ? '#ffffff' : '#525252';
+            boardCtx.fillRect(0, r * cellSize, boardWidth, cellSize);
+            continue;
+          }
+          for (let c = 0; c < COLS; c++) {
+            const key = board[r][c];
+            if (key) {
+              drawBlock(boardCtx, c, r, cellSize, key, false);
+            }
+          }
+        }
+
+        // ゴースト & 現在の駒
+        if (currentPiece && clearingRows.length === 0) {
+          const { matrix, x, y, key } = currentPiece;
+          const ghostY = getGhostY();
+
+          if (ghostY !== y) {
+            for (let r = 0; r < matrix.length; r++) {
+              for (let c = 0; c < matrix[r].length; c++) {
+                if (matrix[r][c] && ghostY + r >= 0) {
+                  drawBlock(boardCtx, x + c, ghostY + r, cellSize, key, true);
+                }
+              }
+            }
+          }
+
+          for (let r = 0; r < matrix.length; r++) {
+            for (let c = 0; c < matrix[r].length; c++) {
+              if (matrix[r][c] && y + r >= 0) {
+                drawBlock(boardCtx, x + c, y + r, cellSize, key, false);
+              }
+            }
+          }
+        }
+
+        // HOLD / NEXT
+        drawMiniPiece(holdCtx, 72, 44, holdPieceKey, !canHold);
+        drawMiniPiece(nextCtx, 72, 44, nextQueue[0] || null, false);
+      }
+
+      // =====================================================================
+      // CPU モード（ヒューリスティック評価 & 非ブロッキング実行）
+      // =====================================================================
+      function stopCpuLoop() {
+        if (cpuTimerId !== null) {
+          clearTimeout(cpuTimerId);
+          cpuTimerId = null;
+        }
+      }
+
+      function scheduleCpuStep(delay = 95) {
+        stopCpuLoop();
+        if (!cpuEnabled || gameOver) return;
+        cpuTimerId = setTimeout(runCpuStep, delay);
+      }
+
+      function evaluateBoard(simBoard) {
+        let cleared = 0;
+        const remaining = [];
+        for (let r = 0; r < ROWS; r++) {
+          if (simBoard[r].every((cell) => cell !== null)) {
+            cleared++;
+          } else {
+            remaining.push(simBoard[r]);
+          }
+        }
+        while (remaining.length < ROWS) {
+          remaining.unshift(Array(COLS).fill(null));
+        }
+
+        const heights = Array(COLS).fill(0);
+        let holes = 0;
+        let totalHeight = 0;
+
+        for (let c = 0; c < COLS; c++) {
+          let seenBlock = false;
+          for (let r = 0; r < ROWS; r++) {
+            if (remaining[r][c] !== null) {
+              if (!seenBlock) {
+                heights[c] = ROWS - r;
+                totalHeight += heights[c];
+                seenBlock = true;
+              }
+            } else if (seenBlock) {
+              holes++;
+            }
+          }
+        }
+
+        let bumpiness = 0;
+        for (let c = 0; c < COLS - 1; c++) {
+          bumpiness += Math.abs(heights[c] - heights[c + 1]);
+        }
+
+        const lineRewards = [0, 14, 36, 72, 120];
+        return (lineRewards[cleared] || 120) - holes * 8.5 - totalHeight * 0.55 - bumpiness * 0.35;
+      }
+
+      function findBestPlacement(key, refY) {
+        let best = { score: -Infinity, rotCount: 0, targetX: 0 };
+        let matrix = cloneMatrix(PIECES[key].shape);
+
+        for (let rot = 0; rot < 4; rot++) {
+          for (let x = -3; x < COLS + 2; x++) {
+            let y = refY;
+            if (checkCollision(matrix, x, y)) {
+              if (checkCollision(matrix, x, 0)) continue;
+              y = 0;
+            }
+            while (!checkCollision(matrix, x, y + 1)) {
+              y++;
+            }
+
+            const sim = board.map((row) => row.slice());
+            let valid = true;
+            for (let r = 0; r < matrix.length; r++) {
+              for (let c = 0; c < matrix[r].length; c++) {
+                if (!matrix[r][c]) continue;
+                const by = y + r;
+                const bx = x + c;
+                if (bx < 0 || bx >= COLS || by >= ROWS) {
+                  valid = false;
+                } else if (by >= 0) {
+                  sim[by][bx] = key;
+                }
+              }
+            }
+            if (!valid) continue;
+
+            const s = evaluateBoard(sim);
+            if (s > best.score) {
+              best = { score: s, rotCount: rot, targetX: x };
+            }
+          }
+          matrix = rotateMatrix(matrix, 1);
+        }
+        return best;
+      }
+
+      function buildCpuPlan() {
+        if (!currentPiece) return null;
+        const currBest = findBestPlacement(currentPiece.key, currentPiece.y);
+        let plan = {
+          useHold: false,
+          rotationsLeft: currBest.rotCount,
+          targetX: currBest.targetX
+        };
+
+        if (canHold) {
+          const altKey = holdPieceKey !== null ? holdPieceKey : nextQueue[0];
+          if (altKey && altKey !== currentPiece.key) {
+            const altBest = findBestPlacement(altKey, 0);
+            if (altBest.score > currBest.score + 0.5) {
+              plan = {
+                useHold: true,
+                rotationsLeft: altBest.rotCount,
+                targetX: altBest.targetX
+              };
+            }
+          }
+        }
+        return plan;
+      }
+
+      function runCpuStep() {
+        cpuTimerId = null;
+        if (!cpuEnabled || gameOver || swapModalOpen) return;
+        if (!currentPiece || clearingRows.length > 0) {
+          scheduleCpuStep(95);
+          return;
+        }
+
+        if (!cpuPlan) {
+          cpuPlan = buildCpuPlan();
+          if (!cpuPlan) return;
+        }
+
+        if (cpuPlan.useHold) {
+          cpuPlan.useHold = false;
+          holdPiece();
+          cpuPlan = buildCpuPlan();
+          scheduleCpuStep(110);
+          return;
+        }
+
+        if (cpuPlan.rotationsLeft > 0) {
+          rotatePiece(1);
+          cpuPlan.rotationsLeft--;
+          scheduleCpuStep(95);
+          return;
+        }
+
+        if (currentPiece.x < cpuPlan.targetX) {
+          if (moveHorizontal(1)) {
+            scheduleCpuStep(90);
+            return;
+          }
+        } else if (currentPiece.x > cpuPlan.targetX) {
+          if (moveHorizontal(-1)) {
+            scheduleCpuStep(90);
+            return;
+          }
+        }
+
+        cpuPlan = null;
+        hardDrop();
+      }
+
+      // =====================================================================
+      // イベント：Pointer Events（スワイプ移動 / タップ回転 / 接地後ロック）
+      // =====================================================================
+      boardFrame.addEventListener('pointerdown', (e) => {
+        if (cpuEnabled || gameOver || swapModalOpen || clearingRows.length > 0) return;
+        if (activePointerId !== null) return;
+        e.preventDefault();
+        sound.unlock();
+
+        activePointerId = e.pointerId;
+        startX = lastX = e.clientX;
+        startY = lastY = e.clientY;
+        didMoveDuringGesture = false;
+        startedWhileGrounded = isGrounded();
+
+        try {
+          boardFrame.setPointerCapture(activePointerId);
+        } catch (_) {}
+      });
+
+      boardFrame.addEventListener('pointermove', (e) => {
+        if (cpuEnabled || swapModalOpen || e.pointerId !== activePointerId || gameOver || clearingRows.length > 0) return;
+        e.preventDefault();
+
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        const stepX = Math.max(14, cellSize * 0.75);
+        const stepY = Math.max(16, cellSize * 0.8);
+
+        if (Math.abs(dx) >= stepX && Math.abs(dx) >= Math.abs(dy)) {
+          moveHorizontal(dx > 0 ? 1 : -1);
+          lastX = e.clientX;
+          lastY = e.clientY;
+          didMoveDuringGesture = true;
+        } else if (dy >= stepY) {
+          // 同じスワイプ操作中は接地しても自動ロックしない
+          stepDown(false);
+          lastY = e.clientY;
+          lastX = e.clientX;
+          didMoveDuringGesture = true;
+        }
+      });
+
+      function handlePointerEnd(e) {
+        if (e.pointerId !== activePointerId) return;
+        try {
+          boardFrame.releasePointerCapture(activePointerId);
+        } catch (_) {}
+        activePointerId = null;
+
+        if (cpuEnabled || gameOver || swapModalOpen || clearingRows.length > 0) return;
+
+        const totalX = e.clientX - startX;
+        const totalY = e.clientY - startY;
+
+        if (!didMoveDuringGesture) {
+          if (startedWhileGrounded && totalY > 18 && Math.abs(totalY) > Math.abs(totalX)) {
+            lockPiece(false);
+          } else if (Math.abs(totalX) < 14 && Math.abs(totalY) < 14) {
+            rotatePiece(1);
+          }
+        }
+      }
+
+      boardFrame.addEventListener('pointerup', handlePointerEnd);
+      boardFrame.addEventListener('pointercancel', handlePointerEnd);
+
+      // =====================================================================
+      // イベント：ボタン & キーボード & リサイズ
+      // =====================================================================
+      cpuToggleBtn.addEventListener('click', () => {
+        sound.unlock();
+        if (swapModalOpen) closeSwapModal();
+        cpuEnabled = !cpuEnabled;
+        cpuPlan = null;
+        if (cpuEnabled && !gameOver) {
+          scheduleCpuStep(100);
+        } else {
+          stopCpuLoop();
+        }
+        updateCpuUI();
+      });
+
+      soundToggleBtn.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        if (sound.enabled) sound.unlock();
+        updateSoundUI();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        sound.unlock();
+        initGame();
+      });
+
+      retryBtn.addEventListener('click', () => {
+        sound.unlock();
+        initGame();
+      });
+
+      btnHold.addEventListener('click', () => {
+        if (cpuEnabled || swapModalOpen) return;
+        sound.unlock();
+        holdPiece();
+      });
+
+      btnDrop.addEventListener('click', () => {
+        if (cpuEnabled || swapModalOpen) return;
+        sound.unlock();
+        hardDrop();
+      });
+
+      btnSwap.addEventListener('click', () => {
+        if (cpuEnabled || swapModalOpen) return;
+        sound.unlock();
+        openSwapModal();
+      });
+
+      swapCancelBtn.addEventListener('click', () => {
+        sound.unlock();
+        closeSwapModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (swapModalOpen) {
+          if (e.code === 'Escape') {
+            e.preventDefault();
+            closeSwapModal();
+          }
+          return;
+        }
+        if (gameOver) {
+          if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            initGame();
+          }
+          return;
+        }
+        if (cpuEnabled) return;
+
+        switch (e.code) {
+          case 'ArrowLeft':
+          case 'KeyA':
+            e.preventDefault();
+            moveHorizontal(-1);
+            break;
+          case 'ArrowRight':
+          case 'KeyD':
+            e.preventDefault();
+            moveHorizontal(1);
+            break;
+          case 'ArrowDown':
+          case 'KeyS':
+            e.preventDefault();
+            stepDown(!e.repeat);
+            break;
+          case 'ArrowUp':
+          case 'KeyX':
+          case 'KeyW':
+            e.preventDefault();
+            rotatePiece(1);
+            break;
+          case 'KeyZ':
+            e.preventDefault();
+            rotatePiece(-1);
+            break;
+          case 'Space':
+            e.preventDefault();
+            hardDrop();
+            break;
+          case 'KeyC':
+          case 'ShiftLeft':
+          case 'ShiftRight':
+            e.preventDefault();
+            holdPiece();
+            break;
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      buildSwapGrid();
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGame);
+      } else {
+        initGame();
+      }
+    })();
+  </script>
+</body>
+</html>
